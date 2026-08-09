@@ -52,16 +52,30 @@ html, body {
   background: #1c1c22;
 }
 
+/* 게임 컨테이너를 화면 정중앙에 배치 (PC에서 좌우 여백을 균등하게) */
+body {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  min-height: 100dvh;
+  overflow: hidden;
+}
+
 /* =========================================================
    모바일 프레임 (게임 전체 컨테이너)
    - 배경 그림의 비율(약 9:16)에 맞춰 화면을 구성한다.
    ========================================================= */
 #game-container {
   position: relative;
-  width: 100%;
-  max-width: 480px;
-  height: 100vh;
-  max-height: 860px;
+  /* 세로 화면 비율(480:860)을 유지하면서 창 높이에 맞춰 최대한 크게 표시.
+     - 세로로 긴 모바일: 화면 전체를 채움
+     - 가로로 넓은 PC: 높이에 맞추고 좌우는 여백(가운데 정렬) */
+  height: 100vh;              /* dvh 미지원 브라우저 폴백 */
+  height: 100dvh;              /* 모바일 주소창 대응 */
+  aspect-ratio: 480 / 860;
+  width: auto;
+  max-width: 100vw;           /* 화면보다 넓어지지 않도록 */
   margin: 0 auto;
   background: #2a1b10;
   overflow: hidden;
@@ -729,10 +743,14 @@ html, body {
    ========================================================= */
 #game-container {
   position: relative;
-  width: 100%;
-  max-width: 480px;
-  height: 100vh;
-  max-height: 860px;
+  /* 세로 화면 비율(480:860)을 유지하면서 창 높이에 맞춰 최대한 크게 표시.
+     - 세로로 긴 모바일: 화면 전체를 채움
+     - 가로로 넓은 PC: 높이에 맞추고 좌우는 여백(가운데 정렬) */
+  height: 100vh;              /* dvh 미지원 브라우저 폴백 */
+  height: 100dvh;              /* 모바일 주소창 대응 */
+  aspect-ratio: 480 / 860;
+  width: auto;
+  max-width: 100vw;           /* 화면보다 넓어지지 않도록 */
   margin: 0 auto;
   background: #2a1b10;
   overflow: hidden;
