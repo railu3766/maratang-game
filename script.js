@@ -1206,5 +1206,27 @@ function animateCountUp(element, targetValue, durationMs) {
    ============================================================= */
 
 
+/* =============================================================
+   반응형 스케일링
+   -------------------------------------------------------------
+   게임은 480x860 기준 해상도로 그려지고, 창 크기에 맞춰 CSS transform: scale로
+   전체를 통째로 확대/축소한다. 창 크기가 바뀔 때마다 배율을 다시 계산한다.
+   ============================================================= */
+const BASE_WIDTH = 480;
+const BASE_HEIGHT = 860;
+
+function updateGameScale() {
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+  // 가로/세로 중 더 빡빡한 쪽에 맞춰서 화면을 벗어나지 않게 배율 결정
+  const scale = Math.min(vw / BASE_WIDTH, vh / BASE_HEIGHT);
+  document.documentElement.style.setProperty("--game-scale", String(scale));
+}
+
+window.addEventListener("resize", updateGameScale);
+window.addEventListener("orientationchange", updateGameScale);
+updateGameScale();
+
+
 // 게임 시작점
 init();
