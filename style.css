@@ -1,0 +1,1370 @@
+/* =========================================================
+   쿠키런 폰트 로드 (프로젝트 내부 파일, 외부 CDN 미사용)
+   ========================================================= */
+@font-face {
+  font-family: "CookieRun";
+  src: url("assets/fonts/CookieRun-Regular.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "CookieRun";
+  src: url("assets/fonts/CookieRun-Bold.ttf") format("truetype");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* =========================================================
+   마라탕 분류 게임 - style.css
+   -------------------------------------------------------------
+   레이아웃 원칙
+   - 배경 이미지(assets/backgrounds/game.png)에 좌/중앙/우 3개 패널과
+     주방 카운터, 냄비가 이미 그려져 있다.
+   - 따라서 모든 UI 요소는 "화면 크기 대비 %" 절대 위치로 배치해서
+     배경 그림 위에 정확히 겹쳐지도록 한다. (기기 크기가 바뀌어도 비율 유지)
+   - 배경 그림에 이미 있는 요소(패널 틀, 라벨, 컨베이어)는 CSS로 다시 그리지 않는다.
+   ========================================================= */
+
+/* ---------------------------------------------------------
+   배경 이미지 좌표 메모 (assets/backgrounds/game.png 기준, 가로/세로 %)
+   좌측 "버려요" 패널 내부 :  x  3.7% ~ 28.4%   /  y 38.5% ~ 84%
+   중앙 컨베이어           :  x 31%   ~ 69%     /  y 30%   ~ 100%
+   우측 "사용해요" 패널 내부:  x 68.9% ~ 97.7%   /  y 37.2% ~ 84%
+   --------------------------------------------------------- */
+
+/* =========================================================
+   기본 리셋 & 폰트
+   ========================================================= */
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  font-family: "CookieRun", "Apple SD Gothic Neo", "Malgun Gothic", -apple-system, sans-serif;
+  background: #1c1c22;
+}
+
+/* =========================================================
+   모바일 프레임 (게임 전체 컨테이너)
+   - 배경 그림의 비율(약 9:16)에 맞춰 화면을 구성한다.
+   ========================================================= */
+#game-container {
+  position: relative;
+  width: 100%;
+  max-width: 480px;
+  height: 100vh;
+  max-height: 860px;
+  margin: 0 auto;
+  background: #2a1b10;
+  overflow: hidden;
+  box-shadow: 0 0 40px rgba(0,0,0,0.5);
+}
+
+/* 모든 화면은 컨테이너를 가득 채우는 "레이어"로 동작한다 */
+.screen {
+  position: absolute;
+  top: 0; left: 0;
+  width: 100%;
+  height: 100%;
+}
+.hidden { display: none !important; }
+
+/* 배경 이미지가 적용된 엘리먼트 공통 처리 (has-bg-image는 JS에서 로드 성공 시 부여) */
+.has-bg-image {
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+
+/* 에셋 이미지 공통: 비율 유지하며 영역에 맞춤 */
+.asset-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+}
+
+/* =========================================================
+   시작 화면
+   -------------------------------------------------------------
+   assets/backgrounds/main.png 안에 로고 · START 버튼 · 톱니바퀴가
+   모두 그려져 있으므로, 임시로 만들었던 텍스트 UI는 전부 숨기고
+   그림 위에 투명한 클릭 영역(hotspot)만 얹는다.
+   ========================================================= */
+#start-screen {
+  background-color: #7ec8f0;
+}
+
+/* 배경 그림에 이미 포함된 요소들이므로 화면에서 숨김 */
+.start-inner { display: none; }
+
+/* 배경 그림 위에 겹쳐지는 투명 버튼 */
+.hotspot {
+  position: absolute;
+  border: none;
+  background: transparent;
+  padding: 0;
+  cursor: pointer;
+}
+.hotspot:active { transform: scale(0.96); }
+
+/* 배경 그림의 노란 START 버튼 위치 */
+.hotspot-start {
+  left: 22%;
+  width: 58%;
+  top: 69.5%;
+  height: 11.5%;
+}
+
+/* 배경 그림 우상단의 톱니바퀴 위치 */
+.hotspot-settings {
+  right: 5.5%;
+  width: 13%;
+  top: 1.2%;
+  height: 7.5%;
+}
+
+/* =========================================================
+   게임 화면 - 전체 배치
+   -------------------------------------------------------------
+   flex 레이아웃 대신, 배경 그림에 맞춘 절대 위치 배치를 사용한다.
+   ========================================================= */
+#game-screen {
+  background-color: #d8b892;
+}
+
+/* top-bar는 더 이상 레이아웃 역할을 하지 않고, 내부 요소가 각자 절대 배치된다 */
+.top-bar { display: contents; }
+
+/* ---- 좌상단: 일시정지 버튼 (assets/buttons/pause.png) ---- */
+.icon-btn {
+  position: absolute;
+  left: 3%;
+  top: 1.8%;
+  width: 12%;
+  height: 6.7%;
+  border: none;
+  background: transparent;
+  padding: 0;
+  font-size: 18px;
+  cursor: pointer;
+  z-index: 30;
+}
+.icon-btn:active { transform: scale(0.93); }
+
+/* ---- 좌상단: 타이머판 (assets/ui/timer.png) ----
+   그림 왼쪽에 알람시계 아이콘이 있으므로, 숫자는 오른쪽 빈 공간에 배치한다. */
+.timer-plate {
+  position: absolute;
+  left: 16.5%;
+  top: 2.1%;
+  width: 32%;
+  aspect-ratio: 401 / 139;   /* timer.png 원본 비율 */
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+  z-index: 30;
+}
+
+#timer-text {
+  position: absolute;
+  left: 30%;      /* 시계 아이콘을 피해서 오른쪽 영역에 배치 */
+  right: 6%;
+  top: 50%;
+  transform: translateY(-50%);
+  text-align: center;
+  font-size: 21px;
+  font-weight: 800;
+  color: #5a3417;
+  letter-spacing: 0.5px;
+  white-space: nowrap;
+}
+
+/* 시간이 얼마 남지 않았을 때 숫자를 붉게 (JS에서 클래스 토글) */
+#timer-text.urgent { color: #d63b21; }
+
+/* ---- 상단 중앙: 사장님 캐릭터 (assets/boss/normal.png, angry.png) ----
+   배경 그림의 냄비 바로 뒤에 서 있는 것처럼 보이도록 배치한다. */
+.boss-character {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  top: 2%;
+  width: 40%;
+  height: 20%;
+  font-size: 46px;
+  text-align: center;
+  z-index: 20;
+  transition: transform 0.15s ease;
+}
+
+.boss-character .asset-img {
+  object-fit: contain;
+  object-position: bottom center;
+  filter: drop-shadow(0 4px 6px rgba(0,0,0,0.25));
+}
+
+/* 오답 시 캐릭터가 살짝 커지며 흔들림 (표정 이미지는 JS가 angry.png로 교체) */
+.boss-character.angry {
+  transform: translateX(-50%) scale(1.08) rotate(-3deg);
+}
+
+/* ---- 우상단: 점수판 (assets/ui/score.png) ----
+   그림 위쪽에 "SCORE" 글자가 있으므로, 숫자는 아래쪽 빈 공간에 배치한다. */
+.score-box {
+  position: absolute;
+  right: 2.5%;
+  top: 11.5%;
+  width: 31%;
+  aspect-ratio: 430 / 191;   /* score.png 원본 비율 */
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+  z-index: 30;
+}
+
+#score-value {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 16%;
+  text-align: center;
+  font-size: 22px;
+  font-weight: 800;
+  color: #ffd479;
+  text-shadow: 0 2px 0 rgba(0,0,0,0.35);
+  white-space: nowrap;
+}
+
+/* ---- 콤보 표시: Comboui.png 배경 위에 숫자 ---- */
+.combo-display {
+  position: absolute;
+  left: 1%;
+  top: 9%;
+  width: 30%;
+  z-index: 30;
+  pointer-events: none;
+}
+
+.combo-bg-img {
+  width: 100%;
+  display: block;
+  filter: drop-shadow(0 2px 4px rgba(0,0,0,0.3));
+}
+
+.combo-number {
+  position: absolute;
+  left: 0; right: 0;
+  top: 62%;
+  transform: translateY(-50%);
+  text-align: center;
+  font-size: 28px;
+  font-weight: 700;
+  color: #fff;
+  text-shadow: 0 2px 4px rgba(0,0,0,0.6);
+}
+
+/* =========================================================
+   플레이 영역 (좌 패널 / 중앙 컨베이어 / 우 패널)
+   -------------------------------------------------------------
+   배경 그림의 패널 위치에 맞춰 절대 배치한다.
+   ========================================================= */
+.rail-wrap {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 28%;
+  bottom: 2%;
+  margin: 0;
+}
+
+/* 컨베이어 그림은 배경 이미지에 이미 포함되어 있으므로 CSS 도형은 사용하지 않는다 */
+.road-shape { display: none; }
+
+/* ---- 좌우 가이드 아이콘 열 ----
+   배경 그림의 패널 안쪽에 아이콘이 세로로 나열된다.
+   난이도가 오르면 아이콘 개수가 1 -> 2 -> 3개로 늘어난다(JS). */
+.guide-col {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-around;
+  align-items: center;
+  z-index: 5;
+  pointer-events: none;
+}
+
+/* 좌측 "버려요" 패널 내부 (배경 그림 기준 x 3.7%~28.4%) */
+.guide-col-left {
+  left: 3.7%;
+  width: 24.7%;
+  top: 15%;
+  bottom: 22%;
+}
+
+/* 우측 "사용해요" 패널 내부 (배경 그림 기준 x 68.9%~97.7%) */
+.guide-col-right {
+  left: 68.9%;
+  width: 28.8%;
+  top: 13%;
+  bottom: 22%;
+}
+
+/* 아이콘을 감싸는 요소 - 흰 원형 배지 없이 이미지만 그대로 보이게 한다 */
+.guide-col span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 74%;
+  height: 26%;
+  font-size: 30px;
+  background: none;
+  border: none;
+  box-shadow: none;
+}
+
+.guide-col .asset-img {
+  filter: drop-shadow(0 3px 4px rgba(0,0,0,0.3));
+}
+
+/* ---- 중앙 컨베이어 위를 흐르는 오브젝트 ---- */
+.rail {
+  position: absolute;
+  inset: 0;
+}
+
+/* 흰 카드 배경 없이 이미지 자체만 보이도록 처리 */
+.rail-object {
+  position: absolute;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: none;
+  border-radius: 0;
+  box-shadow: none;
+  transition: top 0.22s ease, opacity 0.2s ease, transform 0.22s ease;
+  font-size: 46px;
+  z-index: 10;
+}
+
+.rail-object img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 5px 6px rgba(0,0,0,0.32));
+}
+
+/* 판정 시 좌/우로 튕겨나가는 애니메이션 */
+.rail-object.fly-left {
+  opacity: 0;
+  transform: translate(calc(-50% - 200px), -20px) scale(0.6) !important;
+}
+.rail-object.fly-right {
+  opacity: 0;
+  transform: translate(calc(-50% + 200px), -20px) scale(0.6) !important;
+}
+
+/* ---- 피버타임 배너: 이미지(fever.png)로 표시 ---- */
+.fever-banner {
+  position: absolute;
+  top: 30%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 75%;
+  z-index: 40;
+  pointer-events: none;
+  animation: fever-pulse 0.6s ease-in-out infinite alternate;
+}
+
+.fever-banner-img {
+  width: 100%;
+  height: auto;
+  display: block;
+  filter: drop-shadow(0 4px 12px rgba(0,0,0,0.35));
+}
+
+@keyframes fever-pulse {
+  from { transform: translate(-50%, -50%) scale(1); }
+  to { transform: translate(-50%, -50%) scale(1.08); }
+}
+
+/* =========================================================
+   좌우 조작 버튼 (assets/buttons/left.png, right.png)
+   ========================================================= */
+.control-row { display: contents; }
+
+.direction-btn {
+  position: absolute;
+  bottom: 5.5%;
+  width: 21%;
+  aspect-ratio: 1 / 1;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  padding: 0;
+  color: #4a2c14;
+  font-size: 30px;
+  font-weight: bold;
+  cursor: pointer;
+  z-index: 30;
+}
+.direction-btn:active { transform: scale(0.93); }
+
+#left-btn { left: 4%; }
+#right-btn { right: 4%; }
+
+/* =========================================================
+   최하단 남은 시간 게이지
+   ========================================================= */
+.timer-bar-wrap {
+  position: absolute;
+  left: 12%;
+  right: 12%;
+  bottom: 1.6%;
+  height: 15px;
+  background: rgba(40,22,10,0.45);
+  border: 2px solid rgba(255,244,225,0.85);
+  border-radius: 12px;
+  overflow: hidden;
+  z-index: 30;
+}
+
+.timer-bar-wrap.fever {
+  box-shadow: 0 0 10px 2px #ffd54a;
+}
+
+.timer-bar {
+  height: 100%;
+  width: 100%;
+  border-radius: 10px;
+  background: linear-gradient(90deg, #57d16a, #2fae46);
+  transition: width 0.2s linear, background 0.3s;
+}
+
+/* =========================================================
+   오버레이 화면 (설정 / 결과)
+   ========================================================= */
+.overlay {
+  position: absolute;
+  top: 0; left: 0; right: 0; bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(20,12,6,0.72);
+  z-index: 100; /* 레일 오브젝트보다 항상 위에 표시 */
+}
+
+/* ---- 설정 화면 ----
+   assets/backgrounds/settings.png 카드 그림 위에 슬라이더만 겹쳐 배치한다.
+   그림에 "효과음", "배경음악" 라벨이 이미 있으므로 텍스트 라벨은 숨긴다. */
+.settings-card {
+  position: relative;
+  width: 88%;
+  max-width: 420px;
+  aspect-ratio: 1522 / 2705;   /* 새 settings.png 원본 비율 */
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+}
+
+/* 그림에 없을 때 fallback */
+.settings-card:not(.has-bg-image) {
+  background: #fff3e0;
+  border-radius: 24px;
+  border: 6px solid #7a4a24;
+}
+
+/* 슬라이더: 그림의 효과음/배경음악 칸 안쪽에 정확히 겹침 */
+.settings-slider {
+  position: absolute;
+  left: 30%;
+  width: 55%;
+  height: 8px;
+  accent-color: #ff6a2b;
+  cursor: pointer;
+}
+.settings-slider-sfx { top: 51.5%; }
+.settings-slider-bgm { top: 68%; }
+
+/* 이미지에 그려진 다시하기/그만하기 버튼 위의 투명 클릭 영역 */
+.settings-hotspot {
+  position: absolute;
+  border: none;
+  background: transparent;
+  padding: 0;
+  cursor: pointer;
+}
+.settings-hotspot:active { transform: scale(0.95); }
+
+.settings-hotspot-retry {
+  left: 12.5%; width: 34%;
+  top: 80.5%; height: 6.5%;
+}
+.settings-hotspot-home {
+  left: 52%; width: 35%;
+  top: 80.5%; height: 6.5%;
+}
+/* 상단 우측 눌러 닫기(재개) - 실제 아이콘이 이미지에 없으면 안 보이는 영역이지만
+   기존 ESC/그만하기 등으로 대체 가능. 배경 우측 상단 여백 사용 */
+.settings-hotspot-close {
+  right: 3%; top: 3%;
+  width: 12%; height: 6%;
+  display: none; /* 그림에 명시적인 닫기 버튼이 없으므로 숨김 */
+}
+
+/* ---- 공통 버튼 ---- */
+.big-btn {
+  border: none;
+  border-radius: 40px;
+  padding: 16px 40px;
+  font-size: 18px;
+  font-weight: bold;
+  background: #ff8a3d;
+  color: #fff;
+  box-shadow: 0 6px 0 #d76b25;
+  cursor: pointer;
+}
+.big-btn:active { transform: translateY(4px); box-shadow: 0 2px 0 #d76b25; }
+
+.big-btn.secondary {
+  background: #fff8ee;
+  color: #4a2c14;
+  box-shadow: 0 6px 0 #d8c6ac;
+}
+.big-btn.secondary:active { box-shadow: 0 2px 0 #d8c6ac; }
+
+/* ---- 결과 화면 ----
+   (전용 배경 이미지 assets/backgrounds/result.png 가 아직 없어서
+    기존 오버레이 디자인을 유지한다. 파일을 넣으면 자동으로 적용됨) ---- */
+.overlay-inner {
+  text-align: center;
+  color: #fff;
+  padding: 24px;
+}
+
+.overlay-inner h2 { font-size: 24px; margin-bottom: 8px; }
+.end-desc { font-size: 14px; opacity: 0.8; margin-bottom: 18px; }
+
+.final-score-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-bottom: 18px;
+}
+.final-score-box .score-label { color: #f3d8b6; font-size: 13px; }
+/* (구버전 결과창 잔재 - 현재는 .result-score-number 클래스가 스타일을 담당.
+   ID 선택자가 클래스보다 우선순위가 높아 색을 덮어쓰던 문제를 제거함) */
+
+.result-stats {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin-bottom: 26px;
+}
+
+.result-stat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  background: rgba(255,255,255,0.12);
+  border-radius: 14px;
+  padding: 10px 14px;
+  min-width: 74px;
+}
+
+.result-stat-label { font-size: 12px; color: #f3d8b6; }
+.result-stat-value { font-size: 18px; font-weight: bold; color: #fff; }
+
+.result-btn-row {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+}
+.result-btn-row .big-btn { padding: 14px 26px; font-size: 16px; }
+
+/* =========================================================
+   작은 화면 대응 (글자 크기만 살짝 축소, 배치 비율은 그대로 유지)
+   ========================================================= */
+@media (max-width: 380px) {
+  #timer-text { font-size: 18px; }
+  #score-value { font-size: 19px; }
+  .combo-display { font-size: 15px; }
+  .fever-banner { font-size: 18px; padding: 8px 16px; }
+  .timer-bar-wrap { height: 13px; }
+}
+
+@media (max-height: 700px) {
+  #timer-text { font-size: 18px; }
+  #score-value { font-size: 19px; }
+}
+
+/* =========================================================
+   결과 화면 (result screen)
+/* =========================================================
+   결과 화면 - result.png 하나에 로고+패널+배경이 합쳐져 있으므로
+   그 위에 숫자 텍스트와 버튼만 절대 위치로 올린다.
+   ========================================================= */
+#end-screen {
+  background-color: #5e9bd1;
+  background-size: cover;
+  background-position: center top;
+}
+
+/* 최종 점수 숫자 (리본 "최종 점수" 바로 아래) - 초록색 */
+.result-score-number {
+  position: absolute;
+  left: 0; right: 0;
+  top: 45%;
+  text-align: center;
+  font-size: 72px;
+  font-weight: 700;
+  color: #5a3417;
+  text-shadow: 0 2px 4px rgba(0,0,0,0.25);
+  letter-spacing: 2px;
+  z-index: 5;
+  line-height: 1;
+}
+
+/* 정답/실수/콤보 숫자 */
+.result-val {
+  position: absolute;
+  right: 18%;
+  transform: translateY(-50%);
+  font-size: 22px;
+  font-weight: 700;
+  color: #5a3417;
+  z-index: 5;
+  text-align: right;
+  line-height: 1;
+}
+.result-val-1 { top: 60.5%; }
+.result-val-2 { top: 67%; }
+.result-val-3 { top: 73.5%; }
+
+/* 그림에 이미 그려진 다시하기/그만하기 버튼 위에 얹는 투명 클릭 영역 */
+.result-hotspot {
+  position: absolute;
+  border: none;
+  background: transparent;
+  padding: 0;
+  cursor: pointer;
+  z-index: 5;
+}
+.result-hotspot:active { transform: scale(0.95); }
+
+.result-hotspot-retry {
+  left: 10%;
+  width: 38%;
+  top: 80%;
+  height: 14%;
+}
+.result-hotspot-home {
+  right: 12%;
+  width: 36%;
+  top: 82%;
+  height: 10%;
+}======================================================= */
+@font-face {
+  font-family: "CookieRun";
+  src: url("assets/fonts/CookieRun-Regular.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "CookieRun";
+  src: url("assets/fonts/CookieRun-Bold.ttf") format("truetype");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* =========================================================
+   마라탕 분류 게임 - style.css
+   -------------------------------------------------------------
+   레이아웃 원칙
+   - 배경 이미지(assets/backgrounds/game.png)에 좌/중앙/우 3개 패널과
+     주방 카운터, 냄비가 이미 그려져 있다.
+   - 따라서 모든 UI 요소는 "화면 크기 대비 %" 절대 위치로 배치해서
+     배경 그림 위에 정확히 겹쳐지도록 한다. (기기 크기가 바뀌어도 비율 유지)
+   - 배경 그림에 이미 있는 요소(패널 틀, 라벨, 컨베이어)는 CSS로 다시 그리지 않는다.
+   ========================================================= */
+
+/* ---------------------------------------------------------
+   배경 이미지 좌표 메모 (assets/backgrounds/game.png 기준, 가로/세로 %)
+   좌측 "버려요" 패널 내부 :  x  3.7% ~ 28.4%   /  y 38.5% ~ 84%
+   중앙 컨베이어           :  x 31%   ~ 69%     /  y 30%   ~ 100%
+   우측 "사용해요" 패널 내부:  x 68.9% ~ 97.7%   /  y 37.2% ~ 84%
+   --------------------------------------------------------- */
+
+/* =========================================================
+   기본 리셋 & 폰트
+   ========================================================= */
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  font-family: "CookieRun", "Apple SD Gothic Neo", "Malgun Gothic", -apple-system, sans-serif;
+  background: #1c1c22;
+}
+
+/* =========================================================
+   모바일 프레임 (게임 전체 컨테이너)
+   - 배경 그림의 비율(약 9:16)에 맞춰 화면을 구성한다.
+   ========================================================= */
+#game-container {
+  position: relative;
+  width: 100%;
+  max-width: 480px;
+  height: 100vh;
+  max-height: 860px;
+  margin: 0 auto;
+  background: #2a1b10;
+  overflow: hidden;
+  box-shadow: 0 0 40px rgba(0,0,0,0.5);
+}
+
+/* 모든 화면은 컨테이너를 가득 채우는 "레이어"로 동작한다 */
+.screen {
+  position: absolute;
+  top: 0; left: 0;
+  width: 100%;
+  height: 100%;
+}
+.hidden { display: none !important; }
+
+/* 배경 이미지가 적용된 엘리먼트 공통 처리 (has-bg-image는 JS에서 로드 성공 시 부여) */
+.has-bg-image {
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+
+/* 에셋 이미지 공통: 비율 유지하며 영역에 맞춤 */
+.asset-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+}
+
+/* =========================================================
+   시작 화면
+   -------------------------------------------------------------
+   assets/backgrounds/main.png 안에 로고 · START 버튼 · 톱니바퀴가
+   모두 그려져 있으므로, 임시로 만들었던 텍스트 UI는 전부 숨기고
+   그림 위에 투명한 클릭 영역(hotspot)만 얹는다.
+   ========================================================= */
+#start-screen {
+  background-color: #7ec8f0;
+}
+
+/* 배경 그림에 이미 포함된 요소들이므로 화면에서 숨김 */
+.start-inner { display: none; }
+
+/* 배경 그림 위에 겹쳐지는 투명 버튼 */
+.hotspot {
+  position: absolute;
+  border: none;
+  background: transparent;
+  padding: 0;
+  cursor: pointer;
+}
+.hotspot:active { transform: scale(0.96); }
+
+/* 배경 그림의 노란 START 버튼 위치 */
+.hotspot-start {
+  left: 22%;
+  width: 58%;
+  top: 69.5%;
+  height: 11.5%;
+}
+
+/* 배경 그림 우상단의 톱니바퀴 위치 */
+.hotspot-settings {
+  right: 5.5%;
+  width: 13%;
+  top: 1.2%;
+  height: 7.5%;
+}
+
+/* =========================================================
+   게임 화면 - 전체 배치
+   -------------------------------------------------------------
+   flex 레이아웃 대신, 배경 그림에 맞춘 절대 위치 배치를 사용한다.
+   ========================================================= */
+#game-screen {
+  background-color: #d8b892;
+}
+
+/* top-bar는 더 이상 레이아웃 역할을 하지 않고, 내부 요소가 각자 절대 배치된다 */
+.top-bar { display: contents; }
+
+/* ---- 좌상단: 일시정지 버튼 (assets/buttons/pause.png) ---- */
+.icon-btn {
+  position: absolute;
+  left: 3%;
+  top: 1.8%;
+  width: 12%;
+  height: 6.7%;
+  border: none;
+  background: transparent;
+  padding: 0;
+  font-size: 18px;
+  cursor: pointer;
+  z-index: 30;
+}
+.icon-btn:active { transform: scale(0.93); }
+
+/* ---- 좌상단: 타이머판 (assets/ui/timer.png) ----
+   그림 왼쪽에 알람시계 아이콘이 있으므로, 숫자는 오른쪽 빈 공간에 배치한다. */
+.timer-plate {
+  position: absolute;
+  left: 16.5%;
+  top: 2.1%;
+  width: 32%;
+  aspect-ratio: 401 / 139;   /* timer.png 원본 비율 */
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+  z-index: 30;
+}
+
+#timer-text {
+  position: absolute;
+  left: 30%;      /* 시계 아이콘을 피해서 오른쪽 영역에 배치 */
+  right: 6%;
+  top: 50%;
+  transform: translateY(-50%);
+  text-align: center;
+  font-size: 21px;
+  font-weight: 800;
+  color: #5a3417;
+  letter-spacing: 0.5px;
+  white-space: nowrap;
+}
+
+/* 시간이 얼마 남지 않았을 때 숫자를 붉게 (JS에서 클래스 토글) */
+#timer-text.urgent { color: #d63b21; }
+
+/* ---- 상단 중앙: 사장님 캐릭터 (assets/boss/normal.png, angry.png) ----
+   배경 그림의 냄비 바로 뒤에 서 있는 것처럼 보이도록 배치한다. */
+.boss-character {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  top: 2%;
+  width: 40%;
+  height: 20%;
+  font-size: 46px;
+  text-align: center;
+  z-index: 20;
+  transition: transform 0.15s ease;
+}
+
+.boss-character .asset-img {
+  object-fit: contain;
+  object-position: bottom center;
+  filter: drop-shadow(0 4px 6px rgba(0,0,0,0.25));
+}
+
+/* 오답 시 캐릭터가 살짝 커지며 흔들림 (표정 이미지는 JS가 angry.png로 교체) */
+.boss-character.angry {
+  transform: translateX(-50%) scale(1.08) rotate(-3deg);
+}
+
+/* ---- 우상단: 점수판 (assets/ui/score.png) ----
+   그림 위쪽에 "SCORE" 글자가 있으므로, 숫자는 아래쪽 빈 공간에 배치한다. */
+.score-box {
+  position: absolute;
+  right: 2.5%;
+  top: 11.5%;
+  width: 31%;
+  aspect-ratio: 430 / 191;   /* score.png 원본 비율 */
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+  z-index: 30;
+}
+
+#score-value {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 16%;
+  text-align: center;
+  font-size: 22px;
+  font-weight: 800;
+  color: #ffd479;
+  text-shadow: 0 2px 0 rgba(0,0,0,0.35);
+  white-space: nowrap;
+}
+
+/* ---- 콤보 표시: Comboui.png 배경 위에 숫자 ---- */
+.combo-display {
+  position: absolute;
+  left: 1%;
+  top: 9%;
+  width: 30%;
+  z-index: 30;
+  pointer-events: none;
+}
+
+.combo-bg-img {
+  width: 100%;
+  display: block;
+  filter: drop-shadow(0 2px 4px rgba(0,0,0,0.3));
+}
+
+.combo-number {
+  position: absolute;
+  left: 0; right: 0;
+  top: 62%;
+  transform: translateY(-50%);
+  text-align: center;
+  font-size: 28px;
+  font-weight: 700;
+  color: #fff;
+  text-shadow: 0 2px 4px rgba(0,0,0,0.6);
+}
+
+/* =========================================================
+   플레이 영역 (좌 패널 / 중앙 컨베이어 / 우 패널)
+   -------------------------------------------------------------
+   배경 그림의 패널 위치에 맞춰 절대 배치한다.
+   ========================================================= */
+.rail-wrap {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 28%;
+  bottom: 2%;
+  margin: 0;
+}
+
+/* 컨베이어 그림은 배경 이미지에 이미 포함되어 있으므로 CSS 도형은 사용하지 않는다 */
+.road-shape { display: none; }
+
+/* ---- 좌우 가이드 아이콘 열 ----
+   배경 그림의 패널 안쪽에 아이콘이 세로로 나열된다.
+   난이도가 오르면 아이콘 개수가 1 -> 2 -> 3개로 늘어난다(JS). */
+.guide-col {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-around;
+  align-items: center;
+  z-index: 5;
+  pointer-events: none;
+}
+
+/* 좌측 "버려요" 패널 내부 (배경 그림 기준 x 3.7%~28.4%) */
+.guide-col-left {
+  left: 3.7%;
+  width: 24.7%;
+  top: 15%;
+  bottom: 22%;
+}
+
+/* 우측 "사용해요" 패널 내부 (배경 그림 기준 x 68.9%~97.7%) */
+.guide-col-right {
+  left: 68.9%;
+  width: 28.8%;
+  top: 13%;
+  bottom: 22%;
+}
+
+/* 아이콘을 감싸는 요소 - 흰 원형 배지 없이 이미지만 그대로 보이게 한다 */
+.guide-col span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 74%;
+  height: 26%;
+  font-size: 30px;
+  background: none;
+  border: none;
+  box-shadow: none;
+}
+
+.guide-col .asset-img {
+  filter: drop-shadow(0 3px 4px rgba(0,0,0,0.3));
+}
+
+/* ---- 중앙 컨베이어 위를 흐르는 오브젝트 ---- */
+.rail {
+  position: absolute;
+  inset: 0;
+}
+
+/* 흰 카드 배경 없이 이미지 자체만 보이도록 처리 */
+.rail-object {
+  position: absolute;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: none;
+  border-radius: 0;
+  box-shadow: none;
+  transition: top 0.22s ease, opacity 0.2s ease, transform 0.22s ease;
+  font-size: 46px;
+  z-index: 10;
+}
+
+.rail-object img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 5px 6px rgba(0,0,0,0.32));
+}
+
+/* 판정 시 좌/우로 튕겨나가는 애니메이션 */
+.rail-object.fly-left {
+  opacity: 0;
+  transform: translate(calc(-50% - 200px), -20px) scale(0.6) !important;
+}
+.rail-object.fly-right {
+  opacity: 0;
+  transform: translate(calc(-50% + 200px), -20px) scale(0.6) !important;
+}
+
+/* ---- 피버타임 배너: 이미지(fever.png)로 표시 ---- */
+.fever-banner {
+  position: absolute;
+  top: 30%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 75%;
+  z-index: 40;
+  pointer-events: none;
+  animation: fever-pulse 0.6s ease-in-out infinite alternate;
+}
+
+.fever-banner-img {
+  width: 100%;
+  height: auto;
+  display: block;
+  filter: drop-shadow(0 4px 12px rgba(0,0,0,0.35));
+}
+
+@keyframes fever-pulse {
+  from { transform: translate(-50%, -50%) scale(1); }
+  to { transform: translate(-50%, -50%) scale(1.08); }
+}
+
+/* =========================================================
+   좌우 조작 버튼 (assets/buttons/left.png, right.png)
+   ========================================================= */
+.control-row { display: contents; }
+
+.direction-btn {
+  position: absolute;
+  bottom: 5.5%;
+  width: 21%;
+  aspect-ratio: 1 / 1;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  padding: 0;
+  color: #4a2c14;
+  font-size: 30px;
+  font-weight: bold;
+  cursor: pointer;
+  z-index: 30;
+}
+.direction-btn:active { transform: scale(0.93); }
+
+#left-btn { left: 4%; }
+#right-btn { right: 4%; }
+
+/* =========================================================
+   최하단 남은 시간 게이지
+   ========================================================= */
+.timer-bar-wrap {
+  position: absolute;
+  left: 12%;
+  right: 12%;
+  bottom: 1.6%;
+  height: 15px;
+  background: rgba(40,22,10,0.45);
+  border: 2px solid rgba(255,244,225,0.85);
+  border-radius: 12px;
+  overflow: hidden;
+  z-index: 30;
+}
+
+.timer-bar-wrap.fever {
+  box-shadow: 0 0 10px 2px #ffd54a;
+}
+
+.timer-bar {
+  height: 100%;
+  width: 100%;
+  border-radius: 10px;
+  background: linear-gradient(90deg, #57d16a, #2fae46);
+  transition: width 0.2s linear, background 0.3s;
+}
+
+/* =========================================================
+   오버레이 화면 (설정 / 결과)
+   ========================================================= */
+.overlay {
+  position: absolute;
+  top: 0; left: 0; right: 0; bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(20,12,6,0.72);
+  z-index: 100; /* 레일 오브젝트보다 항상 위에 표시 */
+}
+
+/* ---- 설정 화면 ----
+   assets/backgrounds/settings.png 카드 그림 위에 슬라이더만 겹쳐 배치한다.
+   그림에 "효과음", "배경음악" 라벨이 이미 있으므로 텍스트 라벨은 숨긴다. */
+.settings-card {
+  position: relative;
+  width: 88%;
+  max-width: 420px;
+  aspect-ratio: 1522 / 2705;   /* 새 settings.png 원본 비율 */
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+}
+
+/* 그림에 없을 때 fallback */
+.settings-card:not(.has-bg-image) {
+  background: #fff3e0;
+  border-radius: 24px;
+  border: 6px solid #7a4a24;
+}
+
+/* 슬라이더: 그림의 효과음/배경음악 칸 안쪽에 정확히 겹침 */
+.settings-slider {
+  position: absolute;
+  left: 32%;
+  width: 52%;
+  height: 8px;
+  accent-color: #ff6a2b;
+  cursor: pointer;
+}
+.settings-slider-sfx { top: 55%; }
+.settings-slider-bgm { top: 71%; }
+
+/* 이미지에 그려진 다시하기/그만하기 버튼 위의 투명 클릭 영역 */
+.settings-hotspot {
+  position: absolute;
+  border: none;
+  background: transparent;
+  padding: 0;
+  cursor: pointer;
+}
+.settings-hotspot:active { transform: scale(0.95); }
+
+.settings-hotspot-retry {
+  left: 12.5%; width: 34%;
+  top: 80.5%; height: 6.5%;
+}
+.settings-hotspot-home {
+  left: 52%; width: 35%;
+  top: 80.5%; height: 6.5%;
+}
+
+/* 메인화면에서 진입한 설정창(settings_main.png)에는 다시하기 버튼이 없고
+   그만하기 버튼이 중앙에 위치하므로 CSS로 분기 */
+.settings-card.from-main .settings-hotspot-retry { display: none; }
+.settings-card.from-main .settings-hotspot-home {
+  left: 32.5%; width: 34%;
+  top: 81%; height: 8%;
+}
+
+.settings-hotspot-close {
+  right: 3%; top: 3%;
+  width: 12%; height: 6%;
+  display: none;
+}
+
+/* 인게임에서 진입 시에만 보이는 안내 문구 */
+.settings-resume-hint {
+  position: absolute;
+  bottom: 3%;
+  left: 0; right: 0;
+  text-align: center;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 400;
+  text-shadow: 0 1px 3px rgba(0,0,0,0.6);
+  pointer-events: none;
+  z-index: 5;
+  display: none;
+}
+#settings-screen.paused-from-game .settings-resume-hint { display: block; }
+
+/* ---- 공통 버튼 ---- */
+.big-btn {
+  border: none;
+  border-radius: 40px;
+  padding: 16px 40px;
+  font-size: 18px;
+  font-weight: bold;
+  background: #ff8a3d;
+  color: #fff;
+  box-shadow: 0 6px 0 #d76b25;
+  cursor: pointer;
+}
+.big-btn:active { transform: translateY(4px); box-shadow: 0 2px 0 #d76b25; }
+
+.big-btn.secondary {
+  background: #fff8ee;
+  color: #4a2c14;
+  box-shadow: 0 6px 0 #d8c6ac;
+}
+.big-btn.secondary:active { box-shadow: 0 2px 0 #d8c6ac; }
+
+/* ---- 결과 화면 ----
+   (전용 배경 이미지 assets/backgrounds/result.png 가 아직 없어서
+    기존 오버레이 디자인을 유지한다. 파일을 넣으면 자동으로 적용됨) ---- */
+.overlay-inner {
+  text-align: center;
+  color: #fff;
+  padding: 24px;
+}
+
+.overlay-inner h2 { font-size: 24px; margin-bottom: 8px; }
+.end-desc { font-size: 14px; opacity: 0.8; margin-bottom: 18px; }
+
+.final-score-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-bottom: 18px;
+}
+.final-score-box .score-label { color: #f3d8b6; font-size: 13px; }
+/* (구버전 결과창 잔재 - 현재는 .result-score-number 클래스가 스타일을 담당.
+   ID 선택자가 클래스보다 우선순위가 높아 색을 덮어쓰던 문제를 제거함) */
+
+.result-stats {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin-bottom: 26px;
+}
+
+.result-stat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  background: rgba(255,255,255,0.12);
+  border-radius: 14px;
+  padding: 10px 14px;
+  min-width: 74px;
+}
+
+.result-stat-label { font-size: 12px; color: #f3d8b6; }
+.result-stat-value { font-size: 18px; font-weight: bold; color: #fff; }
+
+.result-btn-row {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+}
+.result-btn-row .big-btn { padding: 14px 26px; font-size: 16px; }
+
+/* =========================================================
+   작은 화면 대응 (글자 크기만 살짝 축소, 배치 비율은 그대로 유지)
+   ========================================================= */
+@media (max-width: 380px) {
+  #timer-text { font-size: 18px; }
+  #score-value { font-size: 19px; }
+  .combo-display { font-size: 15px; }
+  .fever-banner { font-size: 18px; padding: 8px 16px; }
+  .timer-bar-wrap { height: 13px; }
+}
+
+@media (max-height: 700px) {
+  #timer-text { font-size: 18px; }
+  #score-value { font-size: 19px; }
+}
+
+
+/* =========================================================
+   컷씬 화면
+   ========================================================= */
+#cutscene-screen {
+  background: #000;
+  z-index: 200; /* 다른 모든 화면 위에 표시 */
+}
+
+.cutscene-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+  pointer-events: none; /* 이미지 자체는 클릭을 가로채지 않음 (화면 전체가 클릭 대상) */
+}
+
+.cutscene-skip-btn {
+  position: absolute;
+  top: 2.5%;
+  right: 3%;
+  padding: 8px 18px;
+  border: 3px solid #fff;
+  border-radius: 24px;
+  background: rgba(40,22,10,0.7);
+  color: #fff;
+  font-family: "CookieRun", sans-serif;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  z-index: 210; /* 컷씬 화면보다 위 */
+  background-size: contain;
+  background-repeat: no-repeat;
+  background-position: center;
+}
+.cutscene-skip-btn:active { transform: scale(0.94); }
+
+/* skip.png 이미지가 적용되면 텍스트를 숨기고 이미지만 표시 */
+.cutscene-skip-btn.has-bg-image {
+  border: none;
+  background-color: transparent;
+  color: transparent;
+  width: 100px;
+  height: 44px;
+  padding: 0;
+}
+
+/* =========================================================
+   튜토리얼 오버레이 (인게임 화면 위)
+   ========================================================= */
+.tutorial-overlay {
+  position: absolute;
+  top: 0; left: 0; right: 0; bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0,0,0,0.15); /* 뒤 인게임이 아주 희미하게 비침 */
+  z-index: 150; /* game-screen보다 위, 설정/결과보다 아래 */
+  cursor: pointer;
+}
+
+.tutorial-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  opacity: 0.95; /* 거의 불투명하지만 뒤가 살짝 비침 */
+  pointer-events: none;
+}

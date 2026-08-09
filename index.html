@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>마라탕 신입 알바 - 분류 게임</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="game-container">
+
+    <!-- ================= 컷씬 화면 =================
+         메인화면에서 플레이를 처음 눌렀을 때만 등장하는 이미지 슬라이드.
+         클릭/터치/키 입력으로 한 장씩 넘어가고, 마지막 장 이후 튜토리얼로 이동. -->
+    <div id="cutscene-screen" class="screen hidden">
+      <img id="cutscene-img" class="cutscene-img" alt="컷씬">
+      <button id="cutscene-skip-btn" class="cutscene-skip-btn">건너뛰기</button>
+    </div>
+
+    <!-- ================= 시작 화면 ================= -->
+    <div id="start-screen" class="screen">
+      <div class="start-inner">
+        <div id="start-pot" class="start-emoji">🍲</div>
+        <img id="start-logo-img" class="start-logo-img hidden" alt="우당탕 마라탕">
+        <h1 id="start-title">마라탕집 첫 출근!</h1>
+        <p class="start-desc">
+          재료는 <b>오른쪽</b>으로, 이상한 건 <b>왼쪽</b>으로!<br>
+          제한시간 안에 최대한 많이 분류해보세요.
+        </p>
+        <div class="guide-row">
+          <div class="guide-box left-guide">
+            <span id="start-left-guide-label">← 버려요</span>
+            <div class="guide-icons" id="start-left-icons"></div>
+          </div>
+          <div class="guide-box right-guide">
+            <span id="start-right-guide-label">사용해요 →</span>
+            <div class="guide-icons" id="start-right-icons"></div>
+          </div>
+        </div>
+      </div>
+      <button id="start-btn" class="hotspot hotspot-start" aria-label="게임 시작"></button>
+      <button id="settings-btn" class="hotspot hotspot-settings" aria-label="설정"></button>
+    </div>
+
+    <!-- ================= 게임 화면 ================= -->
+    <div id="game-screen" class="screen hidden">
+      <div class="top-bar">
+        <button id="pause-btn" class="icon-btn" aria-label="일시정지">⏸</button>
+        <div id="timer-plate" class="timer-plate">
+          <span id="timer-text">3:00</span>
+        </div>
+        <div id="boss-character" class="boss-character">👨‍🍳</div>
+        <div id="score-box" class="score-box">
+          <span id="score-value">0</span>
+        </div>
+      </div>
+      <div id="combo-display" class="combo-display hidden">
+        <img src="assets/ui/combo.png" alt="" class="combo-bg-img">
+        <span id="combo-number" class="combo-number">0</span>
+      </div>
+      <div class="rail-wrap">
+        <div class="guide-col guide-col-left" id="left-icons"></div>
+        <div class="guide-col guide-col-right" id="right-icons"></div>
+        <div class="road-shape"></div>
+        <div id="rail" class="rail"></div>
+        <div id="fever-banner" class="fever-banner hidden">
+          <img src="assets/ui/fever.png" alt="피버타임!" class="fever-banner-img">
+        </div>
+      </div>
+      <div class="control-row">
+        <button id="left-btn" class="direction-btn" aria-label="왼쪽으로 버리기">◀</button>
+        <button id="right-btn" class="direction-btn" aria-label="오른쪽으로 사용하기">▶</button>
+      </div>
+      <div id="timer-bar-wrap" class="timer-bar-wrap">
+        <div id="timer-bar" class="timer-bar"></div>
+      </div>
+    </div>
+
+    <!-- ================= 튜토리얼 오버레이 =================
+         컷씬 종료 후, 인게임 화면 위에 반투명하게 덮이는 튜토리얼 이미지.
+         아무 입력을 하면 사라지고 실제 게임이 시작된다. -->
+    <div id="tutorial-overlay" class="tutorial-overlay hidden">
+      <img id="tutorial-img" class="tutorial-img" src="assets/tutorial/tutorial.png" alt="튜토리얼">
+    </div>
+
+    <!-- ================= 설정 화면 =================
+         settings.png 하나에 "설정" 제목/효과음/배경음악/버튼 영역이
+         모두 그려져 있으므로, 그 위에 슬라이더 2개와 투명 클릭 영역만 얹는다. -->
+    <div id="settings-screen" class="screen hidden overlay">
+      <div id="settings-card" class="settings-card">
+        <input type="range" id="sfx-volume" class="settings-slider settings-slider-sfx" min="0" max="100" value="80">
+        <input type="range" id="bgm-volume" class="settings-slider settings-slider-bgm" min="0" max="100" value="60">
+
+        <!-- 다시하기 (인게임에서 진입한 경우에만 보임 - 메인화면용 배경에는 이 버튼이 없음) -->
+        <button id="settings-retry-btn" class="settings-hotspot settings-hotspot-retry" aria-label="다시하기"></button>
+        <!-- 그만하기 (양쪽 화면 다 존재하지만 위치가 다르므로 CSS에서 분기) -->
+        <button id="settings-home-btn" class="settings-hotspot settings-hotspot-home" aria-label="그만하기"></button>
+
+        <button id="settings-close-btn" class="settings-hotspot settings-hotspot-close" aria-label="닫기"></button>
+      </div>
+      <!-- 인게임에서 진입한 경우에만 표시되는 안내 문구 -->
+      <div id="settings-resume-hint" class="settings-resume-hint">아무 곳이나 눌러 게임 계속하기</div>
+    </div>
+
+    <!-- ================= 결과 화면 =================
+         result.png 하나에 로고+패널+숫자+버튼이 전부 그려져 있으므로,
+         그 위에 실제 숫자 텍스트와 투명 클릭 영역만 얹는다. -->
+    <div id="end-screen" class="screen hidden">
+      <span id="final-score-value" class="result-score-number">0</span>
+      <span id="final-correct-value" class="result-val result-val-1">0</span>
+      <span id="final-wrong-value"   class="result-val result-val-2">0</span>
+      <span id="final-combo-value"   class="result-val result-val-3">0</span>
+
+      <!-- 그림에 그려진 다시하기/그만하기 버튼 위에 얹는 투명 클릭 영역 -->
+      <button id="retry-btn" class="result-hotspot result-hotspot-retry" aria-label="다시하기"></button>
+      <button id="home-btn"  class="result-hotspot result-hotspot-home"  aria-label="그만하기"></button>
+    </div>
+
+  </div>
+  <script src="script.js"></script>
+</body>
+</html>
